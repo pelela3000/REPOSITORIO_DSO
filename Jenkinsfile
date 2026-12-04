@@ -20,6 +20,17 @@ pipeline {
             }
         }
 
+        stage('Analyze') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner-DSO'
+                    withSonarQubeEnv('SonarQube-DSO') {
+                        sh "\"${scannerHome}/bin/sonar-scanner\""
+                    }
+                }
+            }
+        }
+
         stage('Deploy') {
             steps {
                 echo 'ETAPA 3: DEPLOY'
