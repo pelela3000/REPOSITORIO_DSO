@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    options {
+        disableConcurrentBuilds()
+    }
+
     stages {
         stage('Build') {
             steps {
@@ -28,6 +32,28 @@ pipeline {
                         sh "\"${scannerHome}/bin/sonar-scanner\""
                     }
                 }
+            }
+        }
+
+        stage('Security Test') {
+            steps {
+                withCredentials([string(
+                    credentialsId: 'zap-ci-api-key',
+                    variable: 'ZAP_API_KEY'
+                )]) {
+                    sh '''
+                        set +x
+                        zap_venv=$(mktemp -d)
+                        trap 'rm -rf "$zap_venv"' EXIT
+
+                        python3 -m venv "$zap_venv"
+                        "$zap_venv/bin/python" -m pip install -r requirements.txt
+                        "$zap_venv/bin/python" zap_pasivo.py
+                    '''
+                }
+
+                archiveArtifacts artifacts: 'reportes-seguridad/zap-actividad322.html',
+                                 fingerprint: true
             }
         }
 
